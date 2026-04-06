@@ -33,8 +33,32 @@ flowchart LR
     Embedder --> ExternalEmbed[(OpenAI / Local Embedding API)]
 ```
 
-## 🚀 Features
+## 🔄 Request Flow (RAG Pipeline)
+### Request Flow
+```mermaid
+sequenceDiagram
+    participant User
+    participant API
+    participant ChatService
+    participant Embedder
+    participant DB
+    participant LLM
 
+    User->>API: POST /api/chat
+    API->>ChatService: Ask(query)
+
+    ChatService->>Embedder: Embed(query)
+    Embedder-->>ChatService: query vector
+
+    ChatService->>DB: vector search (pgvector)
+    DB-->>ChatService: top K chunks
+
+    ChatService->>LLM: prompt + context
+    LLM-->>ChatService: answer
+
+    ChatService-->>API: response
+    API-->>User: JSON response
+```
 ### Core RAG Pipeline
 - Query rewriting layer
 - Embedding generation
