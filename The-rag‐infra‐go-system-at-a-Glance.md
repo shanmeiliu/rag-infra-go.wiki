@@ -88,7 +88,7 @@ flowchart LR
 
     Profile --> Table[Dynamic Embedding Table]
 ```
-### 🔌 Embedding Providers (Switchable)
+###  Embedding Providers (Switchable)
 
 Supports multiple embedding sources via config:
 
@@ -122,7 +122,7 @@ flowchart TD
     BuildProfile --> SaveProfile[Upsert in DB]
     SaveProfile --> CreateTable[Ensure embedding table]
 ```
-### 🧠 Embedding Profile System
+### Embedding Profile System
 
 Each embedding configuration is treated as a **profile**:
 
@@ -221,7 +221,7 @@ Example:
 
 ---
 
-### 🔍 Vector Search (pgvector)
+###  Vector Search (pgvector)
 
 * Uses `<->` operator for similarity
 * Joins embedding table with chunk content
@@ -229,7 +229,7 @@ Example:
 
 ---
 
-### ⚙️ Resilient Provider Calls
+###  Resilient Provider Calls
 
 All embedding requests include:
 
@@ -249,7 +249,7 @@ HTTP_CIRCUIT_COOLDOWN_SECONDS=30
 
 ---
 
-### 🔄 Dynamic Embedding Table Creation
+###  Dynamic Embedding Table Creation
 
 At startup:
 
