@@ -12,6 +12,27 @@ This project demonstrates a clean architecture for building scalable RAG pipelin
 
 ---
 
+## 🏗️ Architecture Overview
+```mermaid
+flowchart LR
+    Client[Client / API User] --> API[HTTP API Layer]
+
+    API --> ChatService[Chat Service]
+    
+    ChatService --> Rewriter[Query Rewriter]
+    ChatService --> Retriever[Retriever]
+    ChatService --> LLM[LLM Provider]
+
+    Retriever --> Embedder[Embedding Provider]
+    Retriever --> VectorStore[Vector Store]
+
+    VectorStore --> PG[(PostgreSQL + pgvector)]
+
+    LLM --> ExternalLLM[(OpenAI / Local LLM)]
+
+    Embedder --> ExternalEmbed[(OpenAI / Local Embedding API)]
+```
+
 ## 🚀 Features
 
 ### Core RAG Pipeline
