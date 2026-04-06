@@ -38,7 +38,7 @@ Switch providers via `.env`:
 EMBEDDING_PROVIDER=openai
 # or
 EMBEDDING_PROVIDER=local
-
+```
 
 ---
 
