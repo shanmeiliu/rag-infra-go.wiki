@@ -25,7 +25,7 @@ This project demonstrates a clean architecture for building scalable RAG pipelin
 
 ---
 
-### 🔌 Embedding Providers (Switchable)
+###  Embedding Providers (Switchable)
 
 Supports multiple embedding sources via config:
 
@@ -59,7 +59,7 @@ Profiles are:
 
 ---
 
-### 🗄️ Storage Architecture
+###  Storage Architecture
 
 #### Shared Tables
 
