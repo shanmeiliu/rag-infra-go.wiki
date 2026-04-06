@@ -12,7 +12,7 @@ This project demonstrates a clean architecture for building scalable RAG pipelin
 
 ---
 
-## 🏗️ Architecture Overview
+## Architecture Overview
 ```mermaid
 flowchart LR
     Client[Client / API User] --> API[HTTP API Layer]
@@ -33,7 +33,7 @@ flowchart LR
     Embedder --> ExternalEmbed[(OpenAI / Local Embedding API)]
 ```
 
-## 🔄 Request Flow (RAG Pipeline)
+## Request Flow (RAG Pipeline)
 ### Request Flow
 ```mermaid
 sequenceDiagram
@@ -68,9 +68,9 @@ sequenceDiagram
 
 ---
 
-## 🔌 Provider System
+## Provider System
 
-### 🔌 Provider System
+### Provider System
 
 ```mermaid
 flowchart LR
@@ -103,7 +103,25 @@ EMBEDDING_PROVIDER=openai
 EMBEDDING_PROVIDER=local
 ```
 ---
+## Embedding Profile Lifecycle
+### Embedding Profile Lifecycle
+```mermaid
+flowchart TD
 
+    Start[App Startup] --> LoadConfig[Load Provider Config]
+
+    LoadConfig --> CreateClient[Create Embedding Client]
+
+    CreateClient --> CheckDim{Dimension known?}
+
+    CheckDim -- Yes --> BuildProfile
+    CheckDim -- No --> Probe[Call Embed API]
+    Probe --> DetectDim[Infer dimension]
+    DetectDim --> BuildProfile
+
+    BuildProfile --> SaveProfile[Upsert in DB]
+    SaveProfile --> CreateTable[Ensure embedding table]
+```
 ### 🧠 Embedding Profile System
 
 Each embedding configuration is treated as a **profile**:
@@ -121,7 +139,9 @@ Profiles are:
 
 ---
 
-## 🗄️ Storage Architecture
+## Storage Architecture
+### Storage Design
+
 ```mermaid
 flowchart TD
 
@@ -158,8 +178,24 @@ Benefits:
 * supports experimentation across providers
 
 ---
+## Ingestion Flow
+### Ingestion Pipeline
 
-### 📥 Ingestion API
+```mermaid
+flowchart LR
+
+    Input[POST /api/ingest] --> Service[Ingestion Service]
+
+    Service --> Embedder[Embedding Provider]
+    Embedder --> Vector
+
+    Service --> DBChunks[(chunks table)]
+    Service --> DBVectors[(embedding table)]
+
+    DBChunks --> DBVectors
+```
+
+###  Ingestion API
 
 Re-embed and store documents dynamically:
 
