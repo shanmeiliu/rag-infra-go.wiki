@@ -57,7 +57,24 @@ Profiles are:
 ---
 
 ### 🗄️ Storage Architecture
+```mermaid
+flowchart TD
 
+    subgraph Shared Tables
+        Chunks[chunks table]
+        Documents[documents table]
+    end
+
+    subgraph Embedding Tables
+        E1[chunk_embeddings_openai_text_embedding_3_small]
+        E2[chunk_embeddings_local_nomic_embed_text]
+    end
+
+    Chunks --> E1
+    Chunks --> E2
+
+    Documents --> Chunks
+```
 #### Shared Tables
 
 * `documents`
