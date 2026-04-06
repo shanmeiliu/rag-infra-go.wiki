@@ -67,7 +67,24 @@ sequenceDiagram
 - LLM-based answer generation
 
 ---
+##🔌 4. Provider System
+###🔌 Provider System
+```mermaid
+flowchart LR
 
+    Config[.env Config] --> ProviderFactory
+
+    ProviderFactory --> OpenAIEmbed[OpenAI Embedding Client]
+    ProviderFactory --> LocalEmbed[Local Embedding Client]
+
+    ProviderFactory --> OpenAILLM[OpenAI LLM Client]
+    ProviderFactory --> LocalLLM[Future Local LLM]
+
+    OpenAIEmbed --> Profile[Embedding Profile]
+    LocalEmbed --> Profile
+
+    Profile --> Table[Dynamic Embedding Table]
+```
 ### 🔌 Embedding Providers (Switchable)
 
 Supports multiple embedding sources via config:
@@ -101,7 +118,7 @@ Profiles are:
 
 ---
 
-### 🗄️ Storage Architecture
+## 🗄️ Storage Architecture
 ```mermaid
 flowchart TD
 
