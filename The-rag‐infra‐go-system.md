@@ -67,8 +67,11 @@ sequenceDiagram
 - LLM-based answer generation
 
 ---
-##🔌 4. Provider System
+
+##🔌 Provider System
+
 ###🔌 Provider System
+
 ```mermaid
 flowchart LR
 
