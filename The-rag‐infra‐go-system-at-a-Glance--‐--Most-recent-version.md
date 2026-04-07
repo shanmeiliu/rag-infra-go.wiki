@@ -16,7 +16,7 @@ This project demonstrates a clean architecture for building scalable RAG pipelin
 
 ---
 
-## 🚀 Features
+## Features
 
 ### Core RAG Pipeline
 - Query rewriting layer
@@ -32,7 +32,7 @@ This project demonstrates a clean architecture for building scalable RAG pipelin
 
 ---
 
-## 🔌 Embedding Providers (Switchable)
+## Embedding Providers (Switchable)
 
 Supports multiple embedding sources via config:
 
@@ -49,7 +49,7 @@ EMBEDDING_PROVIDER=local
 
 ---
 
-## 🧠 Embedding Profile System
+## Embedding Profile System
 
 Each embedding configuration is treated as an **embedding profile**:
 
@@ -66,7 +66,7 @@ Profiles are:
 
 ---
 
-## 🗄️ Storage Architecture
+## Storage Architecture
 
 ### Shared Tables
 
@@ -89,7 +89,7 @@ Benefits:
 
 ---
 
-## 🔍 Hybrid Retrieval (Vector + Keyword)
+## Hybrid Retrieval (Vector + Keyword)
 
 This project supports hybrid retrieval by combining:
 
@@ -119,7 +119,7 @@ This improves retrieval quality for:
 
 ---
 
-## 🏷️ Metadata Filtering
+## Metadata Filtering
 
 Retrieval supports filtering on top of hybrid search.
 
@@ -172,7 +172,7 @@ It does not yet support:
 
 ---
 
-## 🏁 Optional Reranking
+## Optional Reranking
 
 After hybrid retrieval, candidate chunks can optionally be reranked by an external reranker model.
 
@@ -228,7 +228,7 @@ The current implementation treats rerankers generically as HTTP services. The ve
 
 ---
 
-## 📥 Ingestion API
+## Ingestion API
 
 Re-embed and store documents dynamically:
 
@@ -254,7 +254,7 @@ Example:
 
 ---
 
-## 🌊 Streaming Chat Responses (SSE)
+## Streaming Chat Responses (SSE)
 
 The chat API supports real-time streaming responses through Server-Sent Events.
 
@@ -284,7 +284,7 @@ Benefits:
 
 ---
 
-## ⚙️ Resilient Provider Calls
+## Resilient Provider Calls
 
 Embedding provider requests include:
 
@@ -304,7 +304,7 @@ HTTP_CIRCUIT_COOLDOWN_SECONDS=30
 
 ---
 
-## 🔄 Dynamic Embedding Table Creation
+## Dynamic Embedding Table Creation
 
 At startup:
 
@@ -345,7 +345,7 @@ embedding <-> $1::vector
 
 ---
 
-## 🏗️ Architecture Overview
+## Architecture Overview
 
 ```mermaid
 flowchart LR
@@ -372,7 +372,7 @@ flowchart LR
 
 ---
 
-## 🔄 Request Flow
+## Request Flow
 
 ```mermaid
 sequenceDiagram
@@ -408,7 +408,7 @@ sequenceDiagram
 
 ---
 
-## 🌊 Streaming Request Flow
+## Streaming Request Flow
 
 ```mermaid
 sequenceDiagram
@@ -443,7 +443,7 @@ sequenceDiagram
 
 ---
 
-## 🗄️ Storage Design
+## Storage Design
 
 ```mermaid
 flowchart TD
@@ -465,7 +465,7 @@ flowchart TD
 
 ---
 
-## 🔌 Provider System
+## Provider System
 
 ```mermaid
 flowchart LR
@@ -486,7 +486,7 @@ flowchart LR
 
 ---
 
-## 🧠 Embedding Profile Lifecycle
+## Embedding Profile Lifecycle
 
 ```mermaid
 flowchart TD
@@ -512,7 +512,7 @@ flowchart TD
 
 ---
 
-## 📥 Ingestion Pipeline
+## Ingestion Pipeline
 
 ```mermaid
 flowchart LR
