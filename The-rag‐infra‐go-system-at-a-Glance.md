@@ -6,9 +6,11 @@ This project demonstrates a clean architecture for building scalable RAG pipelin
 
 - pluggable embedding providers (OpenAI + custom/local endpoints)
 - pgvector-based similarity search
+- hybrid retrieval (vector + keyword search)
 - dynamic embedding storage per model
 - ingestion pipeline with re-embedding support
 - resilient external API calls (retry, timeout, circuit breaker)
+- optional reranking stage
 - streaming LLM responses over SSE
 
 ---
@@ -18,14 +20,17 @@ This project demonstrates a clean architecture for building scalable RAG pipelin
 ### Core RAG Pipeline
 - Query rewriting layer
 - Embedding generation
-- Vector similarity search (pgvector)
+- Hybrid retrieval:
+  - vector similarity search (pgvector)
+  - PostgreSQL full-text search
 - Context assembly
+- Optional reranking stage
 - LLM-based answer generation
 - Streaming answer generation via SSE
 
 ---
 
-###  Embedding Providers (Switchable)
+##  Embedding Providers (Switchable)
 
 Supports multiple embedding sources via config:
 
@@ -42,7 +47,7 @@ EMBEDDING_PROVIDER=local
 
 ---
 
-### Embedding Profile System
+##  Embedding Profile System
 
 Each embedding configuration is treated as an **embedding profile**:
 
@@ -59,14 +64,16 @@ Profiles are:
 
 ---
 
-###  Storage Architecture
+##  Storage Architecture
 
-#### Shared Tables
+### Shared Tables
 
 * `documents`
 * `chunks`
 
-#### Per-Model Vector Tables
+### Per-Model Vector Tables
+
+Examples:
 
 * `chunk_embeddings_openai_text_embedding_3_small`
 * `chunk_embeddings_local_nomic_embed_text`
@@ -80,7 +87,92 @@ Benefits:
 
 ---
 
-###  Ingestion API
+##  Hybrid Retrieval (Vector + Keyword)
+
+This project supports hybrid retrieval by combining:
+
+### 1. Vector retrieval
+
+* query embedding generation
+* pgvector similarity search
+* semantic recall
+
+### 2. Keyword retrieval
+
+* PostgreSQL full-text search (`tsvector`)
+* exact term matching
+* better handling of identifiers / uncommon terms
+
+### 3. Merge strategy
+
+Initial results from both channels are merged and scored together.
+
+This improves retrieval quality for:
+
+* exact product names
+* error codes
+* identifiers
+* semantically similar phrasing
+* mixed natural language + technical queries
+
+---
+
+##  Optional Reranking
+
+After hybrid retrieval, candidate chunks can optionally be reranked by an external reranker model.
+
+Pipeline:
+
+```text
+query
+→ embeddings
+→ vector retrieval
+→ keyword retrieval
+→ merge candidates
+→ reranker (optional)
+→ final top K
+→ LLM generation
+```
+
+### Supported reranker modes
+
+#### `none`
+
+Disable reranking entirely.
+
+```env
+RERANKER_PROVIDER=none
+```
+
+#### `http`
+
+Use a generic HTTP reranker endpoint.
+
+```env
+RERANKER_PROVIDER=http
+```
+
+This is the recommended configuration for any third-party or self-hosted reranker service, including services such as LangSearch, as long as they expose an HTTP API.
+
+### Important note about provider naming
+
+Use:
+
+```env
+RERANKER_PROVIDER=http
+```
+
+Do **not** use vendor-specific values such as:
+
+```env
+RERANKER_PROVIDER=LangSearch
+```
+
+The current implementation treats rerankers generically as HTTP services. The vendor is represented by the endpoint and model configuration, not by the provider name.
+
+---
+
+##  Ingestion API
 
 Re-embed and store documents dynamically:
 
@@ -106,49 +198,7 @@ Example:
 
 ---
 
-###  Vector Search (pgvector)
-
-* Uses `<->` operator for similarity search
-* Joins embedding table with chunk content
-* Supports top-K retrieval
-
----
-
-###  Resilient Provider Calls
-
-Embedding provider requests include:
-
-* timeout
-* retry with backoff
-* circuit breaker
-
-Configurable via `.env`:
-
-```env
-HTTP_TIMEOUT_SECONDS=20
-HTTP_MAX_RETRIES=2
-HTTP_RETRY_BASE_DELAY_MS=500
-HTTP_CIRCUIT_THRESHOLD=3
-HTTP_CIRCUIT_COOLDOWN_SECONDS=30
-```
-
----
-
-###  Dynamic Embedding Table Creation
-
-At startup:
-
-1. resolve embedding provider + model
-2. detect embedding dimension (via probe if needed)
-3. build embedding profile
-4. ensure corresponding pgvector table exists
-5. upsert profile metadata into DB
-
-No manual migration is required for a new embedding profile.
-
----
-
-###  Streaming Chat Responses (SSE)
+##  Streaming Chat Responses (SSE)
 
 The chat API supports real-time streaming responses through Server-Sent Events.
 
@@ -157,8 +207,6 @@ Streaming endpoint:
 ```bash
 POST /api/chat/stream
 ```
-
-This allows clients to receive partial model output as it is generated.
 
 Each SSE event returns a JSON payload such as:
 
@@ -180,6 +228,40 @@ Benefits:
 
 ---
 
+##  Resilient Provider Calls
+
+Embedding provider requests include:
+
+* timeout
+* retry with backoff
+* circuit breaker
+
+Configurable via `.env`:
+
+```env
+HTTP_TIMEOUT_SECONDS=20
+HTTP_MAX_RETRIES=2
+HTTP_RETRY_BASE_DELAY_MS=500
+HTTP_CIRCUIT_THRESHOLD=3
+HTTP_CIRCUIT_COOLDOWN_SECONDS=30
+```
+
+---
+
+##  Dynamic Embedding Table Creation
+
+At startup:
+
+1. resolve embedding provider + model
+2. detect embedding dimension (via probe if needed)
+3. build embedding profile
+4. ensure corresponding pgvector table exists
+5. upsert profile metadata into DB
+
+No manual migration is required for a new embedding profile.
+
+---
+
 ##  Architecture Overview
 
 ```mermaid
@@ -189,17 +271,20 @@ flowchart LR
     API --> ChatService[Chat Service]
 
     ChatService --> Rewriter[Query Rewriter]
-    ChatService --> Retriever[Retriever]
+    ChatService --> Retriever[Hybrid Retriever]
     ChatService --> LLM[LLM Provider]
 
     Retriever --> Embedder[Embedding Provider]
-    Retriever --> VectorStore[Vector Store]
+    Retriever --> VectorStore[Vector Search]
+    Retriever --> KeywordSearch[Keyword Search]
+    Retriever --> Reranker[Optional Reranker]
 
     VectorStore --> PG[(PostgreSQL + pgvector)]
+    KeywordSearch --> PG
 
     LLM --> ExternalLLM[(OpenAI / Local LLM)]
-
     Embedder --> ExternalEmbed[(OpenAI / Local Embedding API)]
+    Reranker --> ExternalReranker[(HTTP Reranker API)]
 ```
 
 ---
@@ -213,6 +298,7 @@ sequenceDiagram
     participant ChatService
     participant Embedder
     participant DB
+    participant Reranker
     participant LLM
 
     User->>API: POST /api/chat
@@ -221,8 +307,14 @@ sequenceDiagram
     ChatService->>Embedder: Embed(query)
     Embedder-->>ChatService: query vector
 
-    ChatService->>DB: vector search (pgvector)
-    DB-->>ChatService: top K chunks
+    ChatService->>DB: vector search
+    DB-->>ChatService: vector candidates
+
+    ChatService->>DB: keyword search
+    DB-->>ChatService: keyword candidates
+
+    ChatService->>Reranker: rerank merged candidates
+    Reranker-->>ChatService: reranked candidates
 
     ChatService->>LLM: prompt + context
     LLM-->>ChatService: answer
@@ -242,6 +334,7 @@ sequenceDiagram
     participant ChatService
     participant Embedder
     participant DB
+    participant Reranker
     participant LLM
 
     User->>API: POST /api/chat/stream
@@ -250,8 +343,14 @@ sequenceDiagram
     ChatService->>Embedder: Embed(query)
     Embedder-->>ChatService: query vector
 
-    ChatService->>DB: vector search (pgvector)
-    DB-->>ChatService: top K chunks
+    ChatService->>DB: vector search
+    DB-->>ChatService: vector candidates
+
+    ChatService->>DB: keyword search
+    DB-->>ChatService: keyword candidates
+
+    ChatService->>Reranker: rerank merged candidates
+    Reranker-->>ChatService: reranked candidates
 
     ChatService->>LLM: stream(prompt + context)
     LLM-->>ChatService: token chunks
@@ -276,10 +375,9 @@ flowchart TD
         E2[chunk_embeddings_local_nomic_embed_text]
     end
 
+    Documents --> Chunks
     Chunks --> E1
     Chunks --> E2
-
-    Documents --> Chunks
 ```
 
 ---
@@ -327,7 +425,7 @@ flowchart TD
 
 ---
 
-## Ingestion Pipeline
+##  Ingestion Pipeline
 
 ```mermaid
 flowchart LR
@@ -345,7 +443,7 @@ flowchart LR
 
 ---
 
-## 🧱 Project Structure
+##  Project Structure
 
 ```text
 cmd/api/                 # application entrypoint
@@ -356,7 +454,8 @@ internal/
   ingestion/             # ingestion pipeline
   memory/                # session memory
   providers/             # embedding + LLM providers
-  retrieval/             # vector retrieval logic
+  rerank/                # reranker config + client
+  retrieval/             # hybrid retrieval logic
   rewrite/               # query rewriting
   transport/             # HTTP handlers + SSE
   vectorstore/           # pgvector implementation
@@ -365,6 +464,7 @@ pkg/
   embedding/             # embedding interface
   vectorstore/           # vector store interface
   llm/                   # LLM interface
+  reranker/              # reranker interface
 ```
 
 ---
@@ -388,25 +488,28 @@ docker run -d \
 
 ### 2. Configure `.env`
 
-#### OpenAI
+## OpenAI embeddings
 
 ```env
 EMBEDDING_PROVIDER=openai
 OPENAI_API_KEY=your_key
+OPENAI_BASE_URL=https://api.openai.com/v1
 OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 OPENAI_CHAT_MODEL=gpt-4o-mini
 ```
 
-#### Local / Custom embedding API
+## Local / custom embedding API
 
 ```env
 EMBEDDING_PROVIDER=local
 LOCAL_EMBEDDING_URL=https://your-api/api/v1/embeddings
 LOCAL_EMBEDDING_API_KEY=your_key
 LOCAL_EMBEDDING_MODEL=nomic-embed-text-v2-moe:latest
+LOCAL_EMBEDDING_DIM=0
+DISABLE_EMBEDDING_PROBE=false
 ```
 
-#### HTTP resilience settings
+## HTTP resilience settings
 
 ```env
 HTTP_TIMEOUT_SECONDS=20
@@ -414,6 +517,127 @@ HTTP_MAX_RETRIES=2
 HTTP_RETRY_BASE_DELAY_MS=500
 HTTP_CIRCUIT_THRESHOLD=3
 HTTP_CIRCUIT_COOLDOWN_SECONDS=30
+```
+
+---
+
+## Reranker configuration
+
+### Disable reranker
+
+```env
+RERANKER_PROVIDER=none
+RERANKER_URL=
+RERANKER_API_KEY=
+RERANKER_MODEL=
+RERANKER_TOP_K=5
+```
+
+### Enable reranker through HTTP
+
+Use this for any HTTP-based reranker service.
+
+```env
+RERANKER_PROVIDER=http
+RERANKER_URL=https://your-reranker-endpoint
+RERANKER_API_KEY=your_api_key
+RERANKER_MODEL=your-reranker-model
+RERANKER_TOP_K=5
+```
+
+### Example: using LangSearch through the generic HTTP client
+
+Even if the actual provider is LangSearch, the config should still look like this:
+
+```env
+RERANKER_PROVIDER=http
+RERANKER_URL=https://your-langsearch-reranker-endpoint
+RERANKER_API_KEY=your_langsearch_api_key
+RERANKER_MODEL=your_langsearch_reranker_model
+RERANKER_TOP_K=5
+```
+
+### Why `http` instead of `LangSearch`
+
+The code currently routes rerankers by transport type, not by vendor name.
+
+So:
+
+* `http` means “use the generic HTTP reranker client”
+* the actual vendor is determined by:
+
+  * `RERANKER_URL`
+  * `RERANKER_API_KEY`
+  * `RERANKER_MODEL`
+
+This keeps the design simple and avoids vendor-specific branching in the code.
+
+---
+
+### Expected reranker request format
+
+The HTTP reranker client sends requests like:
+
+```json
+{
+  "model": "your-reranker-model",
+  "query": "What is pgvector?",
+  "documents": [
+    "pgvector is a PostgreSQL extension for vector similarity search",
+    "Redis is an in-memory key-value store",
+    "pgvector supports IVF and HNSW indexing"
+  ],
+  "top_n": 5
+}
+```
+
+### Expected reranker response format
+
+The client expects a response like:
+
+```json
+{
+  "results": [
+    { "index": 0, "relevance_score": 0.98 },
+    { "index": 2, "relevance_score": 0.91 }
+  ]
+}
+```
+
+Where:
+
+* `index` refers to the position of the document in the original `documents` array
+* `relevance_score` is the reranker score
+
+---
+
+### Test reranker with curl
+
+```bash
+curl https://your-reranker-endpoint \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "your-reranker-model",
+    "query": "What is pgvector?",
+    "documents": [
+      "pgvector is a PostgreSQL extension for vector similarity search",
+      "Redis is an in-memory key-value store",
+      "pgvector supports IVF and HNSW indexing"
+    ],
+    "top_n": 3
+  }'
+```
+
+Expected response:
+
+```json
+{
+  "results": [
+    { "index": 0, "relevance_score": 0.98 },
+    { "index": 2, "relevance_score": 0.91 }
+  ]
+}
 ```
 
 ---
@@ -449,6 +673,12 @@ curl -X POST http://localhost:8080/api/ingest \
         "doc_id": "doc-rag-basics",
         "content": "RAG stands for Retrieval-Augmented Generation.",
         "metadata": {"topic": "rag"}
+      },
+      {
+        "chunk_id": "chunk-2",
+        "doc_id": "doc-pgvector",
+        "content": "pgvector enables vector similarity search directly inside PostgreSQL.",
+        "metadata": {"topic": "pgvector"}
       }
     ]
   }'
@@ -478,14 +708,14 @@ curl -N -X POST http://localhost:8080/api/chat/stream \
 
 ## ⚠️ Important Notes
 
-### Re-ingestion required when switching models
+### Re-ingestion required when switching embedding models
 
 Embedding spaces are not compatible across models.
 
 When changing:
 
 * provider
-* model
+* embedding model
 
 You must re-ingest data for that embedding profile.
 
@@ -513,12 +743,32 @@ to force a specific env file.
 
 ---
 
+### Reranker is optional
+
+If reranking is disabled:
+
+```env
+RERANKER_PROVIDER=none
+```
+
+the system still works normally using merged hybrid retrieval results.
+
+---
+
+### Reranker failure behavior
+
+The reranker is a post-processing enhancement. If the reranker is unavailable or returns an error, the system can fall back to the merged hybrid retrieval results.
+
+This keeps retrieval functional even when the reranker is down.
+
+---
+
 ## 🧠 Future Improvements
 
 * switchable LLM providers
 * resilient LLM failover across multiple models
 * HNSW index creation per embedding table
-* hybrid retrieval (BM25 + vector)
+* metadata-aware retrieval filters
 * batch/file ingestion pipeline
 * observability (metrics + tracing)
 * multi-tenant support
@@ -532,6 +782,8 @@ This project demonstrates:
 * clean architecture for RAG systems
 * pluggable provider design
 * scalable vector storage strategy
+* hybrid retrieval
+* optional reranking
 * resilient provider integration
 * real-time SSE streaming responses
 
@@ -540,5 +792,4 @@ This project demonstrates:
 ## 🧾 License
 
 MIT
-
 
