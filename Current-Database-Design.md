@@ -1,18 +1,4 @@
-<html><head></head><body><h1>Current Database Design</h1><h2>Overview</h2><p>This system uses PostgreSQL with the <code inline="">pgvector</code> extension as the primary storage layer for Retrieval-Augmented Generation (RAG), authentication, source management, and the Charmaine Cat profile system.</p><p>The database design separates:</p><ul><li><p>raw text chunks</p></li><li><p>embedding vectors</p></li><li><p>embedding model profiles</p></li><li><p>source records</p></li><li><p>authentication/session data</p></li><li><p>public Charmaine Cat profile data</p></li></ul><p>The key design choice is that <strong>chunk text is stored once in the shared <code inline="">chunks</code> table</strong>, while <strong>embeddings are stored in model-specific embedding tables</strong>. This allows the system to support multiple embedding providers and models without changing the core chunk table.</p><hr><h2>Core RAG Tables</h2><h3><code inline="">documents</code></h3><pre><code class="language-sql">CREATE TABLE IF NOT EXISTS documents (
-  id BIGSERIAL PRIMARY KEY,
-  doc_id TEXT UNIQUE NOT NULL,
-  title TEXT,
-  source TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-</code></pre><p>The <code inline="">documents</code> table is intended to represent logical documents. In the current ingestion path, chunks are primarily written directly through <code inline="">doc_id</code>, while source-level management is handled through the <code inline="">sources</code> table and chunk metadata.</p>
-Column | Type | Purpose
--- | -- | --
-id | BIGSERIAL | Internal database ID
-doc_id | TEXT UNIQUE | External logical document identifier
-title | TEXT | Optional document title
-source | TEXT | Optional source label
-created_at | TIMESTAMPTZ | Creation timestamp
+<html><head></head><body><h1>Current Database Design</h1><h2>Overview</h2><p>This system uses PostgreSQL with the <code inline="">pgvector</code> extension as the primary storage layer for Retrieval-Augmented Generation (RAG), authentication, source management, and the Charmaine Cat profile system.</p><p>The database design separates:</p><ul><li><p>raw text chunks</p></li><li><p>embedding vectors</p></li><li><p>embedding model profiles</p></li><li><p>source records</p></li><li><p>authentication/session data</p></li><li><p>public Charmaine Cat profile data</p></li></ul><p>The key design choice is that <strong>chunk text is stored once in the shared <code inline="">chunks</code> table</strong>, while <strong>embeddings are stored in model-specific embedding tables</strong>. This allows the system to support multiple embedding providers and models without changing the core chunk table.
 
 </body></html># Current Database Design
 
