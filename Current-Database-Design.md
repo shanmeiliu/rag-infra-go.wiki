@@ -1132,3 +1132,66 @@ sequenceDiagram
 | Auth                    | Local + Google OAuth-compatible schema             |
 | Admin source management | `sources` table + source-scoped chunks             |
 | Public profile          | Singleton Charmaine Cat profile + stories + photos |
+
+
+## Notes
+I chose that initially because it is the **simplest stable baseline** for current app stage.
+
+### Fixed chunk size: `1800 chars`
+
+Reasoning:
+
+* It is small enough to avoid overly broad chunks.
+* It is large enough to keep interview Q&A answers, resume sections, and README sections mostly intact.
+* It keeps retrieval predictable while you are still validating ingestion/search quality.
+* It avoids adding another config layer before the RAG pipeline is proven.
+
+For app content type — resume, interview Q&A, GitHub README, notes — `1800` characters is a reasonable starting point.
+
+### No overlap: `0 chars`
+
+Reasoning:
+
+* App chunking is paragraph/Q&A aware, not just blind slicing.
+* For interview-QA, each Q&A pair should stay together, so overlap is less important.
+* Overlap increases storage, embedding cost, and duplicate retrieval noise.
+* Since app shows sources, duplicate overlapping chunks could make the right panel messy.
+
+So the current design favors:
+
+```text
+clean chunks > more chunks
+```
+
+### Tradeoff
+
+No overlap can miss context when an important idea is split across two chunks.
+
+But for current documents, this is less risky because:
+
+* Q&A chunks are split by question
+* resume content is usually section-based
+* markdown/README content is paragraph-based
+
+### When overlap becomes useful
+
+Overlap is worth adding later if you ingest:
+
+* long technical documents
+* full blog posts
+* code explanations
+* multi-page architecture docs
+* PDFs with messy extraction
+
+Then a better config could be:
+
+```env
+RAG_CHUNK_SIZE=1800
+RAG_CHUNK_OVERLAP=200
+```
+
+Current choice was basically:
+
+```text
+make retrieval easy to debug first, optimize later
+```
