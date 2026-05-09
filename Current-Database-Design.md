@@ -1,6 +1,4 @@
-<html><head></head><body><h1>Current Database Design</h1><h2>Overview</h2><p>This system uses PostgreSQL with the <code inline="">pgvector</code> extension as the primary storage layer for Retrieval-Augmented Generation (RAG), authentication, source management, and the Charmaine Cat profile system.</p><p>The database design separates:</p><ul><li><p>raw text chunks</p></li><li><p>embedding vectors</p></li><li><p>embedding model profiles</p></li><li><p>source records</p></li><li><p>authentication/session data</p></li><li><p>public Charmaine Cat profile data</p></li></ul><p>The key design choice is that <strong>chunk text is stored once in the shared <code inline="">chunks</code> table</strong>, while <strong>embeddings are stored in model-specific embedding tables</strong>. This allows the system to support multiple embedding providers and models without changing the core chunk table.
-
-</body></html># Current Database Design
+# Current Database Design
 
 ## Overview
 
