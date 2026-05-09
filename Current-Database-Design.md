@@ -956,17 +956,17 @@ erDiagram
 
 ```mermaid
 flowchart TD
-    A[Uploaded file / source] --> B[sources table]
-    A --> C[Extract text]
-    C --> D[ChunkText content, 1800 chars]
-    D --> E[chunks table]
-    E --> F[tsv trigger builds keyword index]
-    D --> G[Embedding provider]
-    G --> H[chunk_embeddings_<storage_key> table]
-    I[embedding_profiles table] --> H
+    A["Uploaded file / GitHub source"] --> B["sources table"]
+    A --> C["Extract text"]
+    C --> D["ChunkText content, 1800 chars"]
+    D --> E["chunks table"]
+    E --> F["tsv trigger builds keyword index"]
+    D --> G["Embedding provider"]
+    G --> H["chunk_embeddings_storage_key table"]
+    I["embedding_profiles table"] --> H
 
-    B -. source_key stored as metadata.source_id .-> E
-    E -. chunk_id FK .-> H
+    B -. "source_key stored as metadata.source_id" .-> E
+    E -. "chunk_id FK" .-> H
 ```
 
 ---
