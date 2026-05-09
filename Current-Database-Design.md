@@ -956,7 +956,7 @@ erDiagram
 
 ```mermaid
 flowchart TD
-    A[Uploaded file / [GitHub](https://raw.githubusercontent.com/shanmeiliu/rag-infra-go/dev/internal/db/embedding_tables.go) source] --> B[sources table]
+    A[Uploaded file / source] --> B[sources table]
     A --> C[Extract text]
     C --> D[ChunkText content, 1800 chars]
     D --> E[chunks table]
