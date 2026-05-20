@@ -1,4 +1,4 @@
-# Me:
+# Q:
 
 I want to add MFA for admin login, either text or authenticator app, and I want free not paid, is that possible? If not maybe just use email service?
 
@@ -58,7 +58,7 @@ go get github.com/pquerna/otp
 
 It supports TOTP and QR-code provisioning.
 
-# Me: should I set the mfa enabled flag in .env or in the admin dashboard ?
+# Q: should I set the mfa enabled flag in .env or in the admin dashboard ?
 # Chatgpt:
 Use **admin dashboard / database setting** for MFA enabled, not `.env`.
 
