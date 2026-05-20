@@ -58,7 +58,8 @@ go get github.com/pquerna/otp
 
 It supports TOTP and QR-code provisioning.
 
-# Q: should I set the mfa enabled flag in .env or in the admin dashboard ?
+# Q: 
+should I set the mfa enabled flag in .env or in the admin dashboard ?
 # Chatgpt:
 Use **admin dashboard / database setting** for MFA enabled, not `.env`.
 
