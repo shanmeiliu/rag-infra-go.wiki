@@ -338,3 +338,407 @@ This prevents massive refactors later.
 ---
 
 This feature would genuinely make your project feel very close to a real AI product instead of just a portfolio chatbot.
+
+
+# Cost
+
+Yes — this is one of the biggest architecture decisions for voice AI systems.
+
+You basically have 3 categories:
+
+| Type        | Cost  | Complexity | Quality             |
+| ----------- | ----- | ---------- | ------------------- |
+| Fully Cloud | Paid  | Easy       | Best                |
+| Hybrid      | Cheap | Medium     | Very Good           |
+| Fully Local | Free  | Harder     | Depends on hardware |
+
+For your project, hybrid is probably the sweet spot.
+
+# Speech-to-Text (STT)
+
+## 1. OpenAI Whisper
+
+OpenAI
+
+### Cost
+
+```text
+NOT free
+pay per minute
+```
+
+Usually pretty affordable for hobby/demo usage.
+
+### Pros
+
+* easiest integration
+* very accurate
+* multilingual
+* good punctuation
+* handles noisy audio well
+
+### Cons
+
+* paid
+* uploads audio externally
+* latency depends on internet
+
+### Best for
+
+```text
+fast MVP
+```
+
+---
+
+## 2. Deepgram
+
+[Deepgram](https://deepgram.com?utm_source=chatgpt.com)
+
+### Cost
+
+* has free credits
+* then paid
+
+### Pros
+
+* very production-grade
+* realtime optimized
+* streaming transcription
+* low latency
+
+### Cons
+
+* more integration work
+
+### Best for
+
+```text
+realtime voice assistant
+```
+
+---
+
+## 3. AssemblyAI
+
+[AssemblyAI](https://www.assemblyai.com?utm_source=chatgpt.com)
+
+### Cost
+
+* free credits
+* then paid
+
+### Pros
+
+* simple APIs
+* nice SDKs
+
+### Cons
+
+* not as realtime-focused
+
+---
+
+## 4. Local Whisper
+
+Open source Whisper running locally.
+
+Usually:
+
+* whisper.cpp
+* faster-whisper
+* Ollama integrations
+
+### Cost
+
+```text
+FREE
+```
+
+### Pros
+
+* fully local
+* privacy
+* no API bills
+* works offline
+
+### Cons
+
+* CPU heavy
+* GPU recommended
+* latency can be high on laptops
+
+### Realistic hardware
+
+| Hardware       | Experience        |
+| -------------- | ----------------- |
+| Mac M-series   | surprisingly good |
+| RTX GPU        | excellent         |
+| Raspberry Pi   | painful           |
+| old laptop CPU | slow              |
+
+### Best for
+
+```text
+personal project
+privacy-focused system
+```
+
+---
+
+## 5. Groq Whisper
+
+[GroqCloud](https://console.groq.com?utm_source=chatgpt.com)
+
+### Cost
+
+```text
+very cheap
+sometimes free tiers
+```
+
+### Pros
+
+* EXTREMELY fast
+* Whisper acceleration
+* lower latency than OpenAI
+
+### Cons
+
+* smaller ecosystem
+
+### Honestly
+
+This is one of the best options right now for indie projects.
+
+---
+
+# Text-to-Speech (TTS)
+
+# 1. OpenAI TTS
+
+OpenAI
+
+### Cost
+
+Paid.
+
+### Pros
+
+* easy
+* decent voices
+* good integration
+
+### Cons
+
+* not ultra-realistic
+
+---
+
+# 2. ElevenLabs
+
+[ElevenLabs](https://elevenlabs.io?utm_source=chatgpt.com)
+
+### Cost
+
+* free tier exists
+* serious usage costs money
+
+### Pros
+
+```text
+best sounding voices
+```
+
+Very human-like.
+
+### Cons
+
+* can get expensive
+* external dependency
+
+### Best for
+
+```text
+impressive demos
+```
+
+---
+
+# 3. Azure Speech
+
+[Azure AI Speech](https://azure.microsoft.com/products/ai-services/ai-speech?utm_source=chatgpt.com)
+
+### Cost
+
+paid/free tier
+
+### Pros
+
+* enterprise-grade
+* many languages
+* stable
+
+### Cons
+
+* Azure complexity
+
+---
+
+# 4. Cartesia
+
+[Cartesia](https://cartesia.ai?utm_source=chatgpt.com)
+
+### Pros
+
+* very low latency
+* designed for realtime AI
+
+### Cons
+
+* newer ecosystem
+
+---
+
+# 5. Piper
+
+[Piper TTS](https://github.com/rhasspy/piper?utm_source=chatgpt.com)
+
+### Cost
+
+```text
+FREE
+```
+
+### Pros
+
+* fully local
+* surprisingly good
+* lightweight
+
+### Cons
+
+* not ChatGPT-quality
+* setup required
+
+### Honestly
+
+Very good for local/self-hosted projects.
+
+---
+
+# What I would realistically use for YOUR project
+
+Given your stack:
+
+* Go backend
+* RAG
+* Docker
+* self-hosting interest
+* cost sensitivity
+* local experimentation
+
+This is probably the best setup:
+
+| Component      | Choice          |
+| -------------- | --------------- |
+| STT            | Groq Whisper    |
+| TTS            | Piper initially |
+| Later TTS      | ElevenLabs      |
+| Transport      | SSE             |
+| Realtime later | WebSocket       |
+
+---
+
+# Cheapest good architecture
+
+## Option A — almost free
+
+| Layer | Tool          |
+| ----- | ------------- |
+| STT   | Local Whisper |
+| LLM   | your existing |
+| TTS   | Piper         |
+
+### Cost
+
+```text
+almost $0
+```
+
+### Downside
+
+Higher latency.
+
+---
+
+# Best developer experience
+
+## Option B
+
+| Layer | Tool           |
+| ----- | -------------- |
+| STT   | OpenAI Whisper |
+| TTS   | OpenAI TTS     |
+
+### Pros
+
+* simplest code
+* fastest implementation
+
+### Cons
+
+* monthly costs
+
+---
+
+# Best impressive demo
+
+## Option C
+
+| Layer | Tool         |
+| ----- | ------------ |
+| STT   | Groq Whisper |
+| TTS   | ElevenLabs   |
+
+This would genuinely feel close to ChatGPT Voice.
+
+---
+
+# Important hidden cost
+
+The expensive part is NOT transcription.
+
+Usually:
+
+```text
+TTS costs more over time
+```
+
+because:
+
+* AI talks a lot
+* audio generation is expensive
+* streaming voice compounds usage
+
+---
+
+# My honest technical assessment for your project
+
+You could absolutely start with:
+
+| Layer | Choice       |
+| ----- | ------------ |
+| STT   | Groq Whisper |
+| TTS   | Piper        |
+
+and build:
+
+* fully working
+* impressive
+* cheap
+* mostly self-hosted
+
+voice AI for very little money.
+
+That is actually very realistic today.
