@@ -255,3 +255,331 @@ go build \
 ```
 
 Next step: add backend `/version`, then update frontend badge to fetch it.
+
+# Backend
+Perfect, I have the files. I checked your current structure. We can do this cleanly with **very small backend changes**.
+
+Your current flow is:
+
+```text
+cmd/api/main.go
+        ↓
+transport.NewHTTPHandler(...)
+        ↓
+internal/transport/http.go
+        ↓
+Routes()
+```
+
+so the best place for `/version` is the transport layer.  
+
+Let's add it.
+
+---
+
+## 1. Update `cmd/api/main.go`
+
+Near the imports, after imports before `loadEnv()`, add:
+
+```go
+var (
+	version   = "dev"
+	commit   = "unknown"
+	buildTime = "unknown"
+)
+```
+
+Example:
+
+```go
+import (
+	"context"
+	"log"
+	"net/http"
+	"os"
+
+	"github.com/joho/godotenv"
+	...
+)
+
+var (
+	version   = "dev"
+	commit   = "unknown"
+	buildTime = "unknown"
+)
+
+func loadEnv() {
+```
+
+---
+
+Now find:
+
+```go
+handler := transport.NewHTTPHandler(
+	chatSvc,
+	ingestionSvc,
+	store,
+	authCfg,
+	authSvc,
+	googleOAuth,
+	sourcesSvc,
+	missingQuestionsRepo,
+	catProfileRepo,
+)
+```
+
+Change to:
+
+```go
+handler := transport.NewHTTPHandler(
+	chatSvc,
+	ingestionSvc,
+	store,
+	authCfg,
+	authSvc,
+	googleOAuth,
+	sourcesSvc,
+	missingQuestionsRepo,
+	catProfileRepo,
+	transport.BuildInfo{
+		Version:   version,
+		Commit:    commit,
+		BuildTime: buildTime,
+	},
+)
+```
+
+---
+
+## 2. Update `internal/transport/http.go`
+
+Add this struct:
+
+```go
+type BuildInfo struct {
+	Version   string `json:"version"`
+	Commit    string `json:"commit"`
+	BuildTime string `json:"build_time"`
+}
+```
+
+Put it above:
+
+```go
+type Handler struct {
+```
+
+---
+
+Change `Handler`:
+
+Current:
+
+```go
+type Handler struct {
+	chatSvc              *chat.Service
+	...
+	catProfileRepo       *catprofile.Repository
+}
+```
+
+Add:
+
+```go
+	buildInfo BuildInfo
+```
+
+So:
+
+```go
+type Handler struct {
+	chatSvc              *chat.Service
+	ingestionSvc         *ingestion.Service
+	store                vectorstore.Store
+	authCfg              auth.Config
+	authSvc              *auth.Service
+	googleOAuth          *auth.GoogleOAuthClient
+	sourcesSvc           *sources.Service
+	missingQuestionsRepo *missingquestions.Repository
+	catProfileRepo       *catprofile.Repository
+
+	buildInfo BuildInfo
+}
+```
+
+---
+
+Update constructor.
+
+Current:
+
+```go
+func NewHTTPHandler(
+	chatSvc *chat.Service,
+	...
+	catProfileRepo *catprofile.Repository,
+) *Handler {
+```
+
+Change:
+
+```go
+func NewHTTPHandler(
+	chatSvc *chat.Service,
+	ingestionSvc *ingestion.Service,
+	store vectorstore.Store,
+	authCfg auth.Config,
+	authSvc *auth.Service,
+	googleOAuth *auth.GoogleOAuthClient,
+	sourcesSvc *sources.Service,
+	missingQuestionsRepo *missingquestions.Repository,
+	catProfileRepo *catprofile.Repository,
+	buildInfo BuildInfo,
+) *Handler {
+```
+
+Then add:
+
+```go
+buildInfo: buildInfo,
+```
+
+Return becomes:
+
+```go
+return &Handler{
+	chatSvc:              chatSvc,
+	ingestionSvc:         ingestionSvc,
+	store:                store,
+	authCfg:              authCfg,
+	authSvc:              authSvc,
+	googleOAuth:          googleOAuth,
+	sourcesSvc:           sourcesSvc,
+	missingQuestionsRepo: missingQuestionsRepo,
+	catProfileRepo:       catProfileRepo,
+	buildInfo:            buildInfo,
+}
+```
+
+---
+
+## 3. Add route
+
+In `Routes()` near:
+
+```go
+mux.HandleFunc("/healthz", h.health)
+```
+
+add:
+
+```go
+mux.HandleFunc("/version", h.version)
+```
+
+So:
+
+```go
+mux.HandleFunc("/healthz", h.health)
+mux.HandleFunc("/version", h.version)
+```
+
+---
+
+## 4. Add handler function
+
+After `health()`:
+
+```go
+func (h *Handler) version(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(h.buildInfo)
+}
+```
+
+---
+
+## 5. Test local first
+
+Normal:
+
+```bash
+go run ./cmd/api
+```
+
+Then:
+
+```bash
+curl localhost:8080/version
+```
+
+Expected:
+
+```json
+{
+  "version":"dev",
+  "commit":"unknown",
+  "build_time":"unknown"
+}
+```
+
+That is OK.
+
+---
+
+## 6. Test real build metadata
+
+Run:
+
+```bash
+go build \
+  -ldflags "\
+-X main.version=0.1.0 \
+-X main.commit=$(git rev-parse --short HEAD) \
+-X main.buildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  -o api ./cmd/api
+```
+
+Then:
+
+```bash
+./api
+```
+
+Now:
+
+```bash
+curl localhost:8080/version
+```
+
+should show:
+
+```json
+{
+ "version":"0.1.0",
+ "commit":"abc123",
+ "build_time":"2026-07-04T..."
+}
+```
+
+---
+
+After this works, next step is Dockerfile:
+
+```text
+docker build
+    ↓
+inject commit
+    ↓
+/version shows deployed backend commit
+```
+
+Then update your frontend badge:
+
+```text
+Frontend v0.1.0 · aaa111
+Backend  v0.1.0 · bbb222
+```
+
+This will solve your deployment tracking completely.
