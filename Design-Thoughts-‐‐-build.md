@@ -212,3 +212,46 @@ npm run build
 ```
 
 which triggers `prebuild` automatically.
+
+Yes — backend next.
+
+Goal:
+
+```text
+GET /version
+```
+
+returns:
+
+```json
+{
+  "version": "0.1.0",
+  "commit": "abc123",
+  "build_time": "2026-06-11T18:30:00Z"
+}
+```
+
+Then frontend `VersionBadge` can show:
+
+```text
+UI  v0.1.0 · abc123
+API v0.1.0 · def456
+```
+
+Backend files likely changed:
+
+```text
+cmd/api/main.go
+internal/transport/http.go
+Dockerfile / docker-compose build args
+```
+
+Build command later:
+
+```bash
+go build \
+  -ldflags "-X main.version=0.1.0 -X main.commit=$(git rev-parse --short HEAD) -X main.buildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  -o api ./cmd/api
+```
+
+Next step: add backend `/version`, then update frontend badge to fetch it.
